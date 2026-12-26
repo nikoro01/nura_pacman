@@ -2,7 +2,7 @@
 maintainer=""
 pkgname=linux-nothing-pacman
 pkgver=5.15.167
-pkgrel=0
+pkgrel=1
 pkgdesc="Nothing Phone 2a (MT6886) downstream kernel"
 arch="aarch64"
 _carch="arm64"
@@ -19,6 +19,7 @@ clang
 devicepkg-dev
 findutils
 flex
+kmod
 lld
 llvm
 linux-headers
@@ -41,6 +42,7 @@ _config="config-$_flavor.$arch"
 source="
 $pkgname-$_commit.tar.gz::https://github.com
 $_config
+msync-no-float.patch
 "
 
 builddir="$srcdir/$_repository-mt6886-Pacman-t"
@@ -54,7 +56,8 @@ default_prepare
 build() {
 unset LDFLAGS
 make O="$_outdir" ARCH="$_carch" LLVM=1 LLVM_IAS=1 CC="$CC" LD="$LD" \
-KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-Nura"
+KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-Nura" \
+KCFLAGS="-Wno-error -Wno-error=implicit-int -Wno-error=strict-prototypes -Wno-error=deprecated-non-prototype -Wno-error=int-conversion"
 make O="$_outdir" ARCH="$_carch" LLVM=1 LLVM_IAS=1 CC="$CC" LD="$LD" \
 mediatek/mt6886.dtb
 }
@@ -62,11 +65,17 @@ mediatek/mt6886.dtb
 package() {
 downstreamkernel_package "$builddir" "$pkgdir" "$_carch" \
 "$_flavor" "$_outdir"
+make O="$_outdir" ARCH="$_carch" LLVM=1 LLVM_IAS=1 CC="$CC" LD="$LD" \
+KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-Nura" \
+KCFLAGS="-Wno-error -Wno-error=implicit-int -Wno-error=strict-prototypes -Wno-error=deprecated-non-prototype -Wno-error=int-conversion" \
+INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 modules_install
+rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
 install -Dm644 "$builddir/$_outdir/arch/$_carch/boot/dts/mediatek/mt6886.dtb" \
 "$pkgdir/usr/share/dtb/mediatek/mt6886.dtb"
 }
 
 sha512sums="
 14a492a2db89a7aba4299257130c11f133bceb4e0cf8eb3529f189b630c75d12932f9529a45078de2e04c705d3b56ed0bb30047a071015a28b0846d1490f8971  linux-nothing-pacman-t.tar.gz
-2197fa9363ae6124009f2fcee85e93d6b8636d979a13c88d1b35c83106cabb654f62fae2ffb1184baaca3b4deb3ca7f55b5a746506482fbd3262cf3b66eba170  config-nothing-pacman.aarch64
+6afad091e96a013753eb2bbf96c0bc08a1069609b4acf7c9e1478f4f54f837eab47ed0a889080912f73c2eedcb074db75766671796316f6b933ca04dde04c84d  config-nothing-pacman.aarch64
+645a727664d25d9253944d64695aae1c12d505049e07dc8c76fac1e1cdae8fc3af6fe0689be11f80e0b6d33250ea0ee8c7d1051e0ab4697a31d57b1f619d1946  msync-no-float.patch
 "
